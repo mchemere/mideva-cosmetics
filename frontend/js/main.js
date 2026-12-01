@@ -25,6 +25,29 @@
 
   const year = document.getElementById('year');
   if (year) year.textContent = new Date().getFullYear();
+
+  function startBubbles() {
+    if (document.querySelector('.bubble-overlay')) return;
+    const overlay = document.createElement('div');
+    overlay.className = 'bubble-overlay';
+    overlay.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < 55; i++) {
+      const bubble = document.createElement('span');
+      const size = 10 + Math.random() * 22;
+      bubble.className = 'bubble';
+      bubble.style.width = `${size}px`;
+      bubble.style.height = `${size}px`;
+      bubble.style.left = `${Math.random() * 100}%`;
+      bubble.style.setProperty('--drift', `${(Math.random() - 0.5) * 120}px`);
+      bubble.style.setProperty('--dur', `${4 + Math.random() * 4}s`);
+      bubble.style.setProperty('--delay', `-${Math.random() * 8}s`);
+      overlay.appendChild(bubble);
+    }
+    document.body.appendChild(overlay);
+    requestAnimationFrame(() => overlay.classList.add('active'));
+  }
+
+  startBubbles();
 })();
 
 async function apiRequest(path, options = {}) {

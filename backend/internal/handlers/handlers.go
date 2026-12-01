@@ -69,6 +69,8 @@ func (a *API) ListServices(w http.ResponseWriter, r *http.Request) {
 	util.JSON(w, http.StatusOK, items)
 }
 
+const SlotTakenMessage = "Sorry! This appointment slot has already been booked. Please select another available time."
+
 type createBookingReq struct {
 	CustomerName  string  `json:"customer_name"`
 	PhoneNumber   string  `json:"phone_number"`
@@ -111,12 +113,22 @@ func (a *API) CreateBooking(w http.ResponseWriter, r *http.Request) {
 		util.Error(w, http.StatusBadRequest, "invalid preferred date")
 		return
 	}
+	normalizedTime, ok := util.NormalizeTime(req.PreferredTime)
+	if !ok {
+		util.Error(w, http.StatusBadRequest, "invalid preferred time")
+		return
+	}
+	req.PreferredTime = normalizedTime
 	b := &models.Booking{
 		CustomerName: req.CustomerName, PhoneNumber: req.PhoneNumber, Email: req.Email,
 		ServiceID: req.ServiceID, ServiceName: req.ServiceName,
 		PreferredDate: req.PreferredDate, PreferredTime: req.PreferredTime, Message: req.Message,
 	}
 	if err := a.Bookings.Create(r.Context(), b); err != nil {
+		if errors.Is(err, repository.ErrSlotTaken) {
+			util.Error(w, http.StatusConflict, SlotTakenMessage)
+			return
+		}
 		util.Error(w, http.StatusInternalServerError, "failed to submit booking request")
 		return
 	}
@@ -124,6 +136,21 @@ func (a *API) CreateBooking(w http.ResponseWriter, r *http.Request) {
 		a.Notifier.Booking(*b)
 	}
 	util.JSON(w, http.StatusCreated, map[string]any{"message": "Booking request received. We will contact you to confirm.", "booking": b})
+}
+
+// Public: check booked time slots for a specific date
+func (a *API) BookingAvailability(w http.ResponseWriter, r *http.Request) {
+	date := util.Clean(r.URL.Query().Get("date"))
+	if _, err := time.Parse("2006-01-02", date); err != nil {
+		util.Error(w, http.StatusBadRequest, "valid date (YYYY-MM-DD) is required")
+		return
+	}
+	times, err := a.Bookings.BookedTimesByDate(r.Context(), date)
+	if err != nil {
+		util.Error(w, http.StatusInternalServerError, "failed to load availability")
+		return
+	}
+	util.JSON(w, http.StatusOK, map[string]any{"date": date, "booked_times": times})
 }
 
 type inquiryReq struct {
@@ -243,6 +270,10 @@ func (a *API) AdminUpdateBookingStatus(w http.ResponseWriter, r *http.Request) {
 	if err := a.Bookings.UpdateStatus(r.Context(), id, req.Status, req.AdminNotes); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			util.Error(w, http.StatusNotFound, "booking not found")
+			return
+		}
+		if errors.Is(err, repository.ErrSlotTaken) {
+			util.Error(w, http.StatusConflict, SlotTakenMessage)
 			return
 		}
 		util.Error(w, http.StatusInternalServerError, "failed to update booking")

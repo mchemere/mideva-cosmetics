@@ -1,11 +1,13 @@
 package main
 
 import (
+	"context"
 	"log"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/mchemere/gifted-hands/backend/internal/config"
 	"github.com/mchemere/gifted-hands/backend/internal/database"
@@ -26,6 +28,13 @@ func main() {
 	}
 	defer db.Close()
 
+	initCtx, cancelInit := context.WithTimeout(context.Background(), 5*time.Second)
+	if err := database.EnsureBookingSlotConstraint(initCtx, db); err != nil {
+		cancelInit()
+		log.Fatalf("failed to ensure booking slot constraint: %v", err)
+	}
+	cancelInit()
+
 	api := &handlers.API{
 		Cfg:       cfg,
 		Admins:    &repository.AdminRepository{DB: db},
@@ -38,6 +47,7 @@ func main() {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", api.Health)
 	mux.HandleFunc("GET /api/services", api.ListServices)
+	mux.HandleFunc("GET /api/bookings/availability", api.BookingAvailability)
 	mux.HandleFunc("POST /api/bookings", api.CreateBooking)
 	mux.HandleFunc("POST /api/inquiries", api.CreateInquiry)
 	mux.HandleFunc("POST /api/admin/login", api.AdminLogin)

@@ -28,3 +28,14 @@ func Connect(databaseURL string) (*sql.DB, error) {
 	}
 	return db, nil
 }
+
+// EnsureBookingSlotConstraint guarantees the partial unique index preventing
+// double bookings exists even on databases initialized before migration 003.
+func EnsureBookingSlotConstraint(ctx context.Context, db *sql.DB) error {
+	_, err := db.ExecContext(ctx, `
+		CREATE UNIQUE INDEX IF NOT EXISTS uniq_bookings_active_slot
+		ON bookings (preferred_date, preferred_time)
+		WHERE status NOT IN ('rejected', 'cancelled')
+	`)
+	return err
+}
