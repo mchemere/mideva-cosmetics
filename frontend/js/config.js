@@ -1,6 +1,6 @@
 const ghHostname = window.location.hostname;
-const ghSameOriginHost = /^(localhost|127\.0\.0\.1)$/.test(ghHostname) || ghHostname.endsWith('.onrender.com') || ghHostname.endsWith('.workers.dev');
-const ghRemoteApiBase = 'https://mideva-cosmetics.chemeresmiriam.workers.dev/api';
+const ghSameOriginHost = /^(localhost|127\.0\.0\.1)$/.test(ghHostname) || ghHostname.endsWith('.onrender.com');
+const ghRemoteApiBase = 'https://gifted-hands-api.onrender.com/api';
 
 window.GH_CONFIG = {
   businessName: 'Gifted Hands',
