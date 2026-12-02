@@ -23,6 +23,7 @@
         <td><div class="stack">
           <button class="btn btn-secondary" data-bact="approved" data-id="${b.id}">Approve</button>
           <button class="btn btn-secondary" data-bact="rejected" data-id="${b.id}">Reject</button>
+          <button class="btn btn-secondary" data-bact="cancelled" data-id="${b.id}">Cancel</button>
           <button class="btn btn-secondary" data-bact="completed" data-id="${b.id}">Complete</button>
           <button class="btn btn-secondary" data-bdel="${b.id}">Delete</button>
         </div></td>

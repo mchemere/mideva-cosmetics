@@ -15,6 +15,7 @@ import (
 	"github.com/mchemere/gifted-hands/backend/internal/middleware"
 	"github.com/mchemere/gifted-hands/backend/internal/notify"
 	"github.com/mchemere/gifted-hands/backend/internal/repository"
+	"github.com/mchemere/gifted-hands/backend/internal/sheets"
 )
 
 func main() {
@@ -42,6 +43,14 @@ func main() {
 		Bookings:  &repository.BookingRepository{DB: db},
 		Inquiries: &repository.InquiryRepository{DB: db},
 		Notifier:  notify.New(cfg),
+	}
+	sheetsClient, err := sheets.New(cfg)
+	if err != nil {
+		log.Printf("warning: google sheets sync disabled: %v", err)
+	} else if sheetsClient != nil {
+		defer sheetsClient.Close()
+		api.Sheets = sheetsClient
+		log.Printf("google sheets sync enabled")
 	}
 
 	mux := http.NewServeMux()

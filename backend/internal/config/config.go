@@ -42,6 +42,13 @@ type Config struct {
 	TextbeeAPIKey   string
 	TextbeeDeviceID string
 	TextbeeBaseURL  string
+
+	GoogleSheetsSpreadsheetID string
+	GoogleSheetsTabName       string
+	GoogleServiceAccountJSON  string
+	GoogleCredentialsFile     string
+	GoogleClientEmail         string
+	GooglePrivateKey          string
 }
 
 func Load() (*Config, error) {
@@ -100,6 +107,13 @@ func Load() (*Config, error) {
 		TextbeeAPIKey:   os.Getenv("TEXTBEE_API_KEY"),
 		TextbeeDeviceID: os.Getenv("TEXTBEE_DEVICE_ID"),
 		TextbeeBaseURL:  getenv("TEXTBEE_BASE_URL", "https://api.textbee.dev/api/v1"),
+
+		GoogleSheetsSpreadsheetID: strings.TrimSpace(os.Getenv("GOOGLE_SHEETS_SPREADSHEET_ID")),
+		GoogleSheetsTabName:       strings.TrimSpace(os.Getenv("GOOGLE_SHEETS_TAB_NAME")),
+		GoogleServiceAccountJSON:  strings.TrimSpace(os.Getenv("GOOGLE_SERVICE_ACCOUNT_JSON")),
+		GoogleCredentialsFile:     strings.TrimSpace(getenv("GOOGLE_APPLICATION_CREDENTIALS", os.Getenv("GOOGLE_SERVICE_ACCOUNT_FILE"))),
+		GoogleClientEmail:         strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_EMAIL")),
+		GooglePrivateKey:          os.Getenv("GOOGLE_PRIVATE_KEY"),
 	}, nil
 }
 

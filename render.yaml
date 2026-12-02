@@ -46,3 +46,9 @@ services:
         sync: false
       - key: TEXTBEE_BASE_URL
         value: https://api.textbee.dev/api/v1
+      - key: GOOGLE_SHEETS_SPREADSHEET_ID
+        sync: false
+      - key: GOOGLE_SHEETS_TAB_NAME
+        sync: false
+      - key: GOOGLE_SERVICE_ACCOUNT_JSON
+        sync: false

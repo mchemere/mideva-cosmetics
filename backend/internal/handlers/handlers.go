@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -14,8 +15,13 @@ import (
 	"github.com/mchemere/gifted-hands/backend/internal/models"
 	"github.com/mchemere/gifted-hands/backend/internal/notify"
 	"github.com/mchemere/gifted-hands/backend/internal/repository"
+	"github.com/mchemere/gifted-hands/backend/internal/sheets"
 	"github.com/mchemere/gifted-hands/backend/internal/util"
 )
+
+type BookingSheetSyncer interface {
+	SyncBooking(b models.Booking)
+}
 
 type API struct {
 	Cfg       *config.Config
@@ -24,21 +30,25 @@ type API struct {
 	Bookings  *repository.BookingRepository
 	Inquiries *repository.InquiryRepository
 	Notifier  *notify.Notifier
+	Sheets    BookingSheetSyncer
 }
 
 func (a *API) Health(w http.ResponseWriter, r *http.Request) {
 	response := map[string]any{
-		"status":                  "ok",
-		"email_provider":          "disabled",
-		"gmail_client_id_set":     false,
-		"gmail_client_secret_set": false,
-		"gmail_refresh_token_set": false,
-		"smtp_set":                false,
-		"sms_provider":            "disabled",
-		"notify_email_set":        false,
-		"notify_phone_set":        false,
-		"textbee_api_key_set":     false,
-		"textbee_device_id_set":   false,
+		"status":                        "ok",
+		"email_provider":                "disabled",
+		"gmail_client_id_set":           false,
+		"gmail_client_secret_set":       false,
+		"gmail_refresh_token_set":       false,
+		"smtp_set":                      false,
+		"sms_provider":                  "disabled",
+		"notify_email_set":              false,
+		"notify_phone_set":              false,
+		"textbee_api_key_set":           false,
+		"textbee_device_id_set":         false,
+		"google_sheets_enabled":         a.Sheets != nil,
+		"google_sheets_spreadsheet_set": false,
+		"google_sheets_credentials_set": false,
 	}
 	if a.Cfg != nil {
 		response["gmail_client_id_set"] = a.Cfg.GmailClientID != ""
@@ -50,6 +60,8 @@ func (a *API) Health(w http.ResponseWriter, r *http.Request) {
 		response["notify_phone_set"] = a.Cfg.NotifyPhone != ""
 		response["textbee_api_key_set"] = a.Cfg.TextbeeAPIKey != ""
 		response["textbee_device_id_set"] = a.Cfg.TextbeeDeviceID != ""
+		response["google_sheets_spreadsheet_set"] = a.Cfg.GoogleSheetsSpreadsheetID != ""
+		response["google_sheets_credentials_set"] = sheets.HasCredentials(a.Cfg)
 		if a.Cfg.GmailClientID != "" && a.Cfg.GmailClientSecret != "" && a.Cfg.GmailRefreshToken != "" {
 			response["email_provider"] = "gmail"
 		} else if a.Cfg.SMTPUser != "" && a.Cfg.SMTPPass != "" {
@@ -134,6 +146,9 @@ func (a *API) CreateBooking(w http.ResponseWriter, r *http.Request) {
 	}
 	if a.Notifier != nil {
 		a.Notifier.Booking(*b)
+	}
+	if a.Sheets != nil {
+		a.Sheets.SyncBooking(*b)
 	}
 	util.JSON(w, http.StatusCreated, map[string]any{"message": "Booking request received. We will contact you to confirm.", "booking": b})
 }
@@ -278,6 +293,14 @@ func (a *API) AdminUpdateBookingStatus(w http.ResponseWriter, r *http.Request) {
 		}
 		util.Error(w, http.StatusInternalServerError, "failed to update booking")
 		return
+	}
+	if a.Sheets != nil {
+		updated, getErr := a.Bookings.GetByID(r.Context(), id)
+		if getErr != nil {
+			log.Printf("booking %d google sheets sync skipped after status update: %v", id, getErr)
+		} else {
+			a.Sheets.SyncBooking(*updated)
+		}
 	}
 	util.JSON(w, http.StatusOK, map[string]string{"message": "booking updated"})
 }

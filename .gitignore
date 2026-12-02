@@ -6,3 +6,7 @@
 /node_modules/
 backend/tmp/
 .DS_Store
+credentials*.json
+*service-account*.json
+google-credentials*.json
+secrets/

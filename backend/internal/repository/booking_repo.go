@@ -90,6 +90,16 @@ func (r *BookingRepository) List(ctx context.Context) ([]models.Booking, error) 
 	return out, rows.Err()
 }
 
+func (r *BookingRepository) GetByID(ctx context.Context, id int) (*models.Booking, error) {
+	var b models.Booking
+	err := r.DB.QueryRowContext(ctx, `SELECT id,customer_name,phone_number,email,service_id,service_name,to_char(preferred_date,'YYYY-MM-DD'),preferred_time,message,status,admin_notes,created_at,updated_at FROM bookings WHERE id=$1`, id).
+		Scan(&b.ID, &b.CustomerName, &b.PhoneNumber, &b.Email, &b.ServiceID, &b.ServiceName, &b.PreferredDate, &b.PreferredTime, &b.Message, &b.Status, &b.AdminNotes, &b.CreatedAt, &b.UpdatedAt)
+	if err != nil {
+		return nil, err
+	}
+	return &b, nil
+}
+
 func (r *BookingRepository) UpdateStatus(ctx context.Context, id int, status string, notes *string) error {
 	res, err := r.DB.ExecContext(ctx, `UPDATE bookings SET status=$1, admin_notes=$2 WHERE id=$3`, status, notes, id)
 	if err != nil {
