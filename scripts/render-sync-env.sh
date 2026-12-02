@@ -53,10 +53,10 @@ curl -fsS -o /dev/null -X POST \
   --data "$deploy_payload"
 echo "deploy triggered"
 
-for _ in $(seq 1 36); do
+for _ in $(seq 1 60); do
   health=$(curl -s --max-time 60 "$health_url" || true)
-  if python3 -c 'import json,sys; sys.exit(0 if json.loads(sys.stdin.read()).get("status") == "ok" else 1)' <<< "$health"; then
-    echo "health: ok"
+  if python3 -c 'import json,sys; d=json.loads(sys.stdin.read()); sys.exit(0 if d.get("status") == "ok" and "google_sheets_enabled" in d else 1)' <<< "$health"; then
+    echo "health: ok (new build live)"
     echo "$health"
     exit 0
   fi
